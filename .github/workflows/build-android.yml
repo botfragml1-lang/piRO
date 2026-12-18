@@ -24,16 +24,27 @@ jobs:
       - name: Install build dependencies & NDK 27.3
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build clang pkg-config python3-pip zip
+          sudo apt-get install -y cmake ninja-build clang pkg-config python3-pip zip imagemagick
           pip3 install pyyaml
           cargo install cargo-ndk
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.3.13750724"
 
-      - name: Patch macOS NDK paths for Linux
+      - name: Patch macOS commands for Linux
         run: |
           find android -type f -name "*.sh" -exec sed -i 's/darwin-x86_64/linux-x86_64/g' {} +
           find android -type f -name "*.sh" -exec sed -i 's/darwin-arm64/linux-x86_64/g' {} +
+          sudo bash -c 'cat << "EOF" > /usr/local/bin/xcrun
+          #!/bin/bash
+          for arg in "$@"; do
+            if [[ "$arg" == *.png ]]; then
+              mkdir -p "$(dirname "$arg")"
+              convert -size 192x192 xc:navy "$arg"
+            fi
+          done
+          exit 0
+          EOF'
+          sudo chmod +x /usr/local/bin/xcrun
 
       - name: Build English translation layer
         run: |

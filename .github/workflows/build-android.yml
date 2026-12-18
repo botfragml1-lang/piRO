@@ -21,12 +21,19 @@ jobs:
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
-      - name: Install build dependencies
+      - name: Install build dependencies & NDK 27.3
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build clang pkg-config python3-pip zip
           pip3 install pyyaml
           cargo install cargo-ndk
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;27.3.13750724"
+
+      - name: Patch macOS NDK paths for Linux
+        run: |
+          find android -type f -name "*.sh" -exec sed -i 's/darwin-x86_64/linux-x86_64/g' {} +
+          find android -type f -name "*.sh" -exec sed -i 's/darwin-arm64/linux-x86_64/g' {} +
 
       - name: Build English translation layer
         run: |

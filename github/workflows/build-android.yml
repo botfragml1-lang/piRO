@@ -1,0 +1,53 @@
+name: Build PlayRO Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang pkg-config python3-pip zip
+          pip3 install pyyaml
+          cargo install cargo-ndk
+
+      - name: Build English translation layer
+        run: |
+          chmod +x ios/scripts/build-english.sh
+          ./ios/scripts/build-english.sh
+
+      - name: Build Android APK
+        run: |
+          chmod +x android/build.sh
+          ./android/build.sh
+
+      - name: Package English layer for Android
+        run: |
+          cd build/english/game-data
+          zip -r ../../../english-data.zip data
+
+      - name: Upload APK and English Data
+        uses: actions/upload-artifact@v4
+        with:
+          name: PlayRO-Android-Build
+          path: |
+            **/*.apk
+            english-data.zip
+          if-no-files-found: warn
